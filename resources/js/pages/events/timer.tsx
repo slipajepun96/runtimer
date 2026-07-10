@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { index as eventsIndex, finish as eventsFinish, show as eventsShow } from '@/routes/events';
 import { finish as participantFinish } from '@/routes/events/participants';
-import { dashboard } from '@/routes';
 
 type Participant = {
     id: number;
@@ -376,7 +375,6 @@ export default function EventTimer({ event }: Props) {
 
 EventTimer.layout = {
     breadcrumbs: [
-        { title: 'Dashboard', href: dashboard() },
         { title: 'Events', href: eventsIndex() },
     ],
 };

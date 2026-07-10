@@ -8,12 +8,9 @@ use Inertia\Inertia;
 
 class EventController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        $events = Event::where('user_id', $request->user()->id)
-            ->withCount('participants')
-            ->latest()
-            ->get();
+        $events = Event::withCount('participants')->latest()->get();
 
         return Inertia::render('events/index', [
             'events' => $events,
@@ -36,7 +33,6 @@ class EventController extends Controller
         ]);
 
         $event = Event::create([
-            'user_id' => $request->user()->id,
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
         ]);
@@ -48,10 +44,8 @@ class EventController extends Controller
         return redirect()->route('events.show', $event);
     }
 
-    public function show(Request $request, Event $event)
+    public function show(Event $event)
     {
-        abort_if($event->user_id !== $request->user()->id, 403);
-
         $event->load('participants');
 
         return Inertia::render('events/show', [
@@ -59,9 +53,8 @@ class EventController extends Controller
         ]);
     }
 
-    public function start(Request $request, Event $event)
+    public function start(Event $event)
     {
-        abort_if($event->user_id !== $request->user()->id, 403);
         abort_if($event->participants()->count() === 0, 422, 'Add at least one participant before starting.');
 
         $event->update([
@@ -74,9 +67,8 @@ class EventController extends Controller
         return redirect()->route('events.timer', $event);
     }
 
-    public function timer(Request $request, Event $event)
+    public function timer(Event $event)
     {
-        abort_if($event->user_id !== $request->user()->id, 403);
         abort_if($event->status === 'pending', 403);
 
         $event->load('participants');
@@ -86,23 +78,18 @@ class EventController extends Controller
         ]);
     }
 
-    public function finish(Request $request, Event $event)
+    public function finish(Event $event)
     {
-        abort_if($event->user_id !== $request->user()->id, 403);
-
         $event->update(['status' => 'finished']);
 
         return redirect()->route('events.timer', $event);
     }
 
-    public function duplicate(Request $request, Event $event)
+    public function duplicate(Event $event)
     {
-        abort_if($event->user_id !== $request->user()->id, 403);
-
         $event->load('participants');
 
         $copy = Event::create([
-            'user_id' => $request->user()->id,
             'name' => $event->name . ' (Copy)',
             'description' => $event->description,
         ]);
@@ -117,10 +104,8 @@ class EventController extends Controller
         return redirect()->route('events.show', $copy);
     }
 
-    public function destroy(Request $request, Event $event)
+    public function destroy(Event $event)
     {
-        abort_if($event->user_id !== $request->user()->id, 403);
-
         $event->delete();
 
         return redirect()->route('events.index');

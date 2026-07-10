@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/input-error';
 import { store as eventsStore, index as eventsIndex } from '@/routes/events';
-import { dashboard } from '@/routes';
 
 type ParticipantField = {
     name: string;
@@ -163,7 +162,6 @@ export default function EventCreate() {
 
 EventCreate.layout = {
     breadcrumbs: [
-        { title: 'Dashboard', href: dashboard() },
         { title: 'Events', href: eventsIndex() },
         { title: 'Create', href: '#' },
     ],

@@ -14,7 +14,6 @@ import {
     duplicate as eventsDuplicate,
 } from '@/routes/events';
 import { store as participantsStore, destroy as participantsDestroy } from '@/routes/events/participants';
-import { dashboard } from '@/routes';
 
 type Participant = {
     id: number;
@@ -230,7 +229,6 @@ export default function EventShow({ event }: Props) {
 
 EventShow.layout = {
     breadcrumbs: [
-        { title: 'Dashboard', href: dashboard() },
         { title: 'Events', href: eventsIndex() },
     ],
 };

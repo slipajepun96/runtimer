@@ -10,7 +10,6 @@ class ParticipantController extends Controller
 {
     public function store(Request $request, Event $event)
     {
-        abort_if($event->user_id !== $request->user()->id, 403);
         abort_if($event->status !== 'pending', 422, 'Cannot add participants to a started or finished event.');
 
         $validated = $request->validate([
@@ -25,7 +24,6 @@ class ParticipantController extends Controller
 
     public function finish(Request $request, Event $event, Participant $participant)
     {
-        abort_if($event->user_id !== $request->user()->id, 403);
         abort_if($event->status !== 'active', 422);
         abort_if($participant->event_id !== $event->id, 403);
         abort_if($participant->finish_time_ms !== null, 422, 'Participant already finished.');
@@ -39,9 +37,8 @@ class ParticipantController extends Controller
         return back();
     }
 
-    public function destroy(Request $request, Event $event, Participant $participant)
+    public function destroy(Event $event, Participant $participant)
     {
-        abort_if($event->user_id !== $request->user()->id, 403);
         abort_if($event->status !== 'pending', 422, 'Cannot remove participants from a started or finished event.');
         abort_if($participant->event_id !== $event->id, 403);
 

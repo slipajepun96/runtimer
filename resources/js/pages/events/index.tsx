@@ -3,7 +3,6 @@ import { PlusCircle, Play, Trophy, Trash2, Timer, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { index as eventsIndex, create as eventsCreate, show as eventsShow, timer as eventsTimer, destroy as eventsDestroy, duplicate as eventsDuplicate } from '@/routes/events';
-import { dashboard } from '@/routes';
 
 type Event = {
     id: number;
@@ -131,7 +130,6 @@ export default function EventsIndex({ events }: Props) {
 
 EventsIndex.layout = {
     breadcrumbs: [
-        { title: 'Dashboard', href: dashboard() },
         { title: 'Events', href: eventsIndex() },
     ],
 };
