@@ -85,6 +85,28 @@ class EventController extends Controller
         return redirect()->route('events.timer', $event);
     }
 
+    public function batchFinish(Request $request, Event $event)
+    {
+        abort_if($event->status !== 'active', 422, 'Event is not active.');
+
+        $validated = $request->validate([
+            'results' => 'array',
+            'results.*.participant_id' => 'required|integer',
+            'results.*.finish_time_ms' => 'required|integer|min:0',
+        ]);
+
+        foreach ($validated['results'] ?? [] as $result) {
+            // Scope to this event's participants to prevent cross-event tampering
+            $event->participants()
+                ->where('id', $result['participant_id'])
+                ->update(['finish_time_ms' => $result['finish_time_ms']]);
+        }
+
+        $event->update(['status' => 'finished']);
+
+        return redirect()->route('events.timer', $event);
+    }
+
     public function duplicate(Event $event)
     {
         $event->load('participants');

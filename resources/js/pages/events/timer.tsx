@@ -3,8 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, Flag, Share2, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { index as eventsIndex, finish as eventsFinish, show as eventsShow } from '@/routes/events';
-import { finish as participantFinish } from '@/routes/events/participants';
+import { index as eventsIndex, show as eventsShow, batchFinish as eventsBatchFinish } from '@/routes/events';
 
 type Participant = {
     id: number;
@@ -54,6 +53,23 @@ export default function EventTimer({ event }: Props) {
     const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const wakeLockRef = useRef<WakeLockSentinel | null>(null);
 
+    // Finish times stored locally (participantId → ms from start) so recording
+    // works offline. Persisted in localStorage to survive accidental refreshes.
+    const LOCAL_KEY = `runtimer_finishes_${event.id}`;
+    const [localFinishes, setLocalFinishes] = useState<Record<number, number>>(() => {
+        if (event.status !== 'active') return {};
+        try {
+            const raw = localStorage.getItem(LOCAL_KEY);
+            return raw ? (JSON.parse(raw) as Record<number, number>) : {};
+        } catch {
+            return {};
+        }
+    });
+
+    // Effective finish time: local value takes precedence over server value
+    const getFinishMs = (p: Participant): number | null =>
+        localFinishes[p.id] !== undefined ? localFinishes[p.id] : p.finish_time_ms;
+
     useEffect(() => {
         if (event.status !== 'active' || !startedAtMs) return;
 
@@ -97,25 +113,29 @@ export default function EventTimer({ event }: Props) {
     }, [event.status]);
 
     const handleParticipantFinish = (participant: Participant) => {
-        if (participant.finish_time_ms !== null) return;
+        if (getFinishMs(participant) !== null) return;
         const finishMs = Math.max(0, Date.now() - (startedAtMs ?? Date.now()));
-        router.post(
-            participantFinish({ event: event.id, participant: participant.id }),
-            { finish_time_ms: finishMs },
-            { preserveState: true, preserveScroll: true },
-        );
+        const updated = { ...localFinishes, [participant.id]: finishMs };
+        setLocalFinishes(updated);
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(updated)); } catch {}
     };
 
     const handleFinishEvent = () => {
-        if (confirm('Mark this event as finished? The timer will stop.')) {
-            router.post(eventsFinish(event.id));
-        }
+        if (!confirm('Save all results and end this event?')) return;
+        const results = Object.entries(localFinishes).map(([id, finish_time_ms]) => ({
+            participant_id: Number(id),
+            finish_time_ms,
+        }));
+        router.post(eventsBatchFinish(event.id), { results }, {
+            onSuccess: () => { try { localStorage.removeItem(LOCAL_KEY); } catch {} },
+        });
     };
 
-    const running = event.participants.filter((p) => p.finish_time_ms === null);
+    const running = event.participants.filter((p) => getFinishMs(p) === null);
     const finished = event.participants
-        .filter((p) => p.finish_time_ms !== null)
-        .sort((a, b) => (a.finish_time_ms ?? 0) - (b.finish_time_ms ?? 0));
+        .filter((p) => getFinishMs(p) !== null)
+        .map((p) => ({ ...p, finish_time_ms: getFinishMs(p)! }))
+        .sort((a, b) => a.finish_time_ms - b.finish_time_ms);
 
     const isActive = event.status === 'active';
 

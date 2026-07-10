@@ -14,6 +14,7 @@ Route::get('events/{event}', [EventController::class, 'show'])->name('events.sho
 Route::delete('events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
 
 Route::post('events/{event}/duplicate', [EventController::class, 'duplicate'])->name('events.duplicate');
+Route::post('events/{event}/batch-finish', [EventController::class, 'batchFinish'])->name('events.batch-finish');
 Route::post('events/{event}/start', [EventController::class, 'start'])->name('events.start');
 Route::get('events/{event}/timer', [EventController::class, 'timer'])->name('events.timer');
 Route::post('events/{event}/finish', [EventController::class, 'finish'])->name('events.finish');
